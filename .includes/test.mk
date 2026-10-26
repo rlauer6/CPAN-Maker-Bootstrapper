@@ -28,8 +28,8 @@ check: $(SOURCE_FILES) ## syntax check and create source from .in file
 
 .PHONY: test-author
 test-author:: | local/.installed ## author tests
-	$(NO_ECHO)mkdir -p xt/author; \
-	PERL5LIB= prove -I lib -I local/lib/perl5 -r xt/author
+	$(NO_ECHO)PERL5LIB= \
+	prove $(PERLINCLUDE) -r xt/author
 
 .PHONY: test-release
 test-release:: | local/.installed ## release tests

@@ -4,12 +4,12 @@ ac588d459581290fae83e78b1f2cd236  .includes/bash-completion.mk
 f51de836cedb276b2a35c264cf93d186  .includes/bootstrap.mk
 6548c551de3f584f9c37eb29a1c75655  .includes/build-init.mk
 d7a91028bf4339a037e9ada3ff1cd053  .includes/builder.mk
-f1d70fe6a3787fb183c55e85b3b5b41e  .includes/git.mk
+569a989b8a136eceaa494c31913d9b97  .includes/git.mk
 7fd9eb69f1e042ca45c0dc0b718bd131  .includes/help.mk
-34cb48da83e91a792ed09a4568720548  .includes/local.mk
+5dcdd3e91f23e9f1a5ccf31f26edd6d3  .includes/local.mk
 a9814bb82ad9180a4a7480a23ebdc755  .includes/modulino.mk
 a694bcc9b5289a240f4ae6d6929eeaeb  .includes/perl.mk
-3a87da9308d0c2dd923646c74fc78639  .includes/test.mk
+43a87f9459521fbe0d07e2b79e97f0a3  .includes/test.mk
 f169d000012b4ea936454d8851ece79f  .includes/update.mk
 f19b669f132cf42e486cee2461a2ef5d  .includes/upgrade.mk
 1298f8ae72c8d4c304ae27ed9d3171c6  .includes/version.mk

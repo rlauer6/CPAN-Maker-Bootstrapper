@@ -42,3 +42,4 @@ build-config.mk
 config.mk
 config.ini
 !cpanfile.darkpan
+*.tar.gz

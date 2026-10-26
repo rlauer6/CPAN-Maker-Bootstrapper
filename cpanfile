@@ -1,5 +1,6 @@
 requires "CLI::Simple", "2.3.0";
 requires "CPAN::Maker", "2.0.11";
+requires "CPAN::Meta", "2.150010";
 requires "Class::Accessor::Fast", "0.51";
 requires "Config::Tiny", "2.30";
 requires "Email::Valid", "1.204";
@@ -11,6 +12,7 @@ requires "HTTP::Tiny", "0";
 requires "IO::Interactive", "1.027";
 requires "IO::Socket::SSL", "0";
 requires "JSON", "4.10";
+requires "JSON::PP", "0";
 requires "Log::Log4perl", "0";
 requires "Module::Metadata", "1.000038";
 requires "Module::ScanDeps::Static", "1.9.3";

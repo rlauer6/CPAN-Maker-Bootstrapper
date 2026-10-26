@@ -12,6 +12,7 @@ commands:
   install:                  CPAN::Maker::Bootstrapper::Role::Installer
   import:                   CPAN::Maker::Bootstrapper::Role::Importer
   import-scaffold:          CPAN::Maker::Bootstrapper::Role::ScaffoldImporter
+  import-dist:              CPAN::Maker::Bootstrapper::Role::DistImporter
   perlcritic:               CPAN::Maker::Bootstrapper::Role::PerlCritic
   perltidy:                 CPAN::Maker::Bootstrapper::Role::PerlTidy
   provides:                 CPAN::Maker::Bootstrapper::Role::Provides

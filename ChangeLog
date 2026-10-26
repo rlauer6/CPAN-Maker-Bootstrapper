@@ -1,3 +1,46 @@
+Mon Oct 26 16:08:35 2026  Rob Lauer  <rclauer@gmail.com>
+
+	[2.6.0]:
+	* VERSION: bump
+	* README.md: generated
+	* release-notes.md: updated
+	* release-notes/release-notes-2.6.0.md: new
+	* cpan-maker-bootstrapper.yml
+	- add import-dist command mapped to CPAN::Maker::Bootstrapper::Role::DistImporter
+	* lib/CPAN/Maker/Bootstrapper/Role/DistImporter.pm.in: new
+	* lib/CPAN/Maker/Bootstrapper/Role/CreateDeps.pm.in
+	(find_deps)
+	- pass recommend_require => $TRUE to Module::ScanDeps::Static->new
+	* lib/CPAN/Maker/Bootstrapper/Role/Importer.pm.in
+	(_manifest_file_listing)
+	- add debug warn printing resolved path of Importer.pm from %INC
+	* lib/CPAN/Maker/Bootstrapper/Role/Installer.pm.in
+	(_import_project)
+	- accept post_build named arg; invoke as coderef with $tmpdir after successful build
+	- log warning on post-build inspection failure rather than propagating exception
+	* t/import-dist-comparison.t: new
+	* t/import-dist-dependencies.t: new
+	* t/import-dist-inspection.t: new
+	* .includes/git.mk
+	- add suggests, recommends to RECOMMENDED_ARTIFACTS (test-requires listed twice; harmless)
+	- extend find prune to exclude local/ directory in addition to .git
+	* .includes/local.mk
+	- add CPM_CONFIG and CPM_CONFIG_ARGS
+	- pass --experimental-config to cpm install when cpm-config.yaml exists
+	- add commented example distribution_custom block
+	* .includes/test.mk
+	(test-author)
+	- replace hardcoded -I lib -I local/lib/perl5 with $(PERLINCLUDE)
+	-  remove mkdir -p xt/author
+	* cmb_md5sums.txt
+	- update checksums for .includes/git.mk, .includes/local.mk, .includes/test.mk
+	* deps.mk
+	- add tmp/Bedrock intra-project dependency entries (scanner output from imported Bedrock tree)
+	* requires
+	- +CPAN::Meta 2.150010
+	* cpanfile
+	- +CPAN::Meta 2.150010
+
 Thu Oct 15 17:03:39 2026  Rob Lauer  <rclauer@gmail.com>
 
 	[2.5.1]:
@@ -19,7 +62,11 @@ Thu Oct 15 17:03:39 2026  Rob Lauer  <rclauer@gmail.com>
 	- -publish.mk, -release-notes.mk, -change-log.mk from MANAGED_MK_FILES
 	- include $(wildcard .roles/*/role.mk) for project-registered command role extensions
 	* buildspec.yml
-	(extra-files): +.includes/add-plugin.mk; -.includes/publish.mk, -.includes/release-notes.mk, -.includes/change-log.mk, -.prompts/code-review.prompt, -.prompts/pod-review.prompt, -.prompts/release-notes.prompt, -.prompts/change-log.prompt
+	(extra-files)
+	- +.includes/add-plugin.mk
+	- -.includes/publish.mk, .includes/release-notes.mk, .includes/change-log.mk
+	- -.prompts/code-review.prompt, -.prompts/pod-review.prompt, -.prompts/release-notes.prompt
+	- -.prompts/change-log.prompt
 	* cmb_md5sums.txt
 	- +.includes/add-plugin.mk
 	- -.includes/publish.mk, -.includes/release-notes.mk, -.includes/change-log.mk checksums

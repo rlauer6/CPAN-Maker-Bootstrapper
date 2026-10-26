@@ -3,6 +3,7 @@
 +Log::Log4perl 0
 +Net::SSLeay 0
 CLI::Simple 2.3.0
+CPAN::Meta 2.150010
 Class::Accessor::Fast 0.51
 Config::Tiny 2.30
 Email::Valid 1.204
