@@ -1,3 +1,48 @@
+Thu Nov  5 16:16:42 2026  Rob Lauer  <rclauer@gmail.com>
+
+	[2.6.1]:
+	* VERSION: bump
+	* README.md: generated
+	* .includes/git.mk
+	- add build-mirrors, builder, cpanfile, builder.env, config.mk, project.mk, share/, t/ to RECOMMENDED_ARTIFACTS
+	- fix indentation of RECOMMENDED_ARTIFACTS list
+	* .includes/local.mk
+	- rename CPM_CONFIG default from cpm-config.yaml to cpm-config.json
+	* .includes/perl.mk
+	- set SYNTAX_CHECKING ?= on unconditionally (default was previously unset)
+	- add scan_on variable
+	- remove ifneq/endif guard around deps.mk include and deps.mk recipe so they are always active
+	* .includes/test.mk
+	(test-requires.cpanfile)
+	- write to tempfile and move only when content changes to avoid rewriting unchanged file
+	* .includes/update.mk
+	- move BOOTSTRAPPER_DIST_DIR after MANAGED_SOURCE_FILES
+	- derive MANAGED_MK_FILES dynamically via wildcard on BOOTSTRAPPER_DIST_DIR instead of static list
+	- derive INCLUDES_FILES from MANAGED_MK_FILES
+	* .includes/version.mk
+	(next-release): new
+	- checkout main, bump patch version, create branch, prepend ChangeLog stub, commit
+	* Makefile
+	- derive MANAGED_MK_FILES dynamically via wildcard on BOOTSTRAPPER_DIST_DIR instead of static list
+	- derive INCLUDES_FILES from MANAGED_MK_FILES; remove hardcoded MANAGED_MK_FILES list
+	(cpanfile.runtime)
+	- write to tempfile and move only when content changes to avoid rewriting unchanged file
+	(provides)
+	- add buildspec.yml as explicit prerequisite
+	* deps.mk
+	- remove ConfigReader dependency from Role/Init.pm
+	- remove all tmp/Bedrock intra-project dependency entries
+	* lib/CPAN/Maker/Bootstrapper/Role/CreateBuildConfig.pm.in
+	(_build_config)
+	- emit SYNTAX_CHECKING only when $defaults{syntax_checking} is set, omit key otherwise
+	* lib/CPAN/Maker/Bootstrapper/Role/Provides.pm.in
+	(cmd_provides)
+	- change @provides array to %provides hash to deduplicate entries
+	- read buildspec.yml provides list when present and seed %provides with explicit module names
+	- validate each explicit module name against package name pattern
+	- use Scalar::Util reftype to validate provides is an ARRAY ref
+	* cmb_md5sums.txt: generated
+
 Mon Oct 26 16:08:35 2026  Rob Lauer  <rclauer@gmail.com>
 
 	[2.6.0]:
@@ -40,6 +85,7 @@ Mon Oct 26 16:08:35 2026  Rob Lauer  <rclauer@gmail.com>
 	- +CPAN::Meta 2.150010
 	* cpanfile
 	- +CPAN::Meta 2.150010
+	* .includes/perl.mk: default SYNTAX_CHECKING to on
 
 Thu Oct 15 17:03:39 2026  Rob Lauer  <rclauer@gmail.com>
 
