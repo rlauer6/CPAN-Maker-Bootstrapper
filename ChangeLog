@@ -3,6 +3,11 @@ Wed Nov 18 17:53:13 2026  Rob Lauer  <rclauer@gmail.com>
 	[2.6.2]:
 
 	* VERSION: bump
+	* Makefile: +MODULINO_ENABLED (default: enabled)
+	* README.md: generated
+	* cmb_md4sums.txt: generated
+	* .includes/bash-completion.mk
+	- only create modulinos if enabled
 
 Thu Nov  5 16:16:42 2026  Rob Lauer  <rclauer@gmail.com>
 

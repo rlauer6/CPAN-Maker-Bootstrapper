@@ -1,6 +1,6 @@
-7b5ce0742d1eb652c97d9d3d0c8bb535  Makefile
+0805b77f09673354d80468ae44f0cba9  Makefile
 7cb780d7ff3d34a712a6557b5a757372  .includes/add-plugin.mk
-ac588d459581290fae83e78b1f2cd236  .includes/bash-completion.mk
+8e17ce398967456be6d7d3f8941db44d  .includes/bash-completion.mk
 f51de836cedb276b2a35c264cf93d186  .includes/bootstrap.mk
 6548c551de3f584f9c37eb29a1c75655  .includes/build-init.mk
 d7a91028bf4339a037e9ada3ff1cd053  .includes/builder.mk
