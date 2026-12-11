@@ -43,3 +43,4 @@ config.mk
 config.ini
 !cpanfile.darkpan
 *.tar.gz
+bin/cmb-migration
