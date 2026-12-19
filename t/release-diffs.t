@@ -7,6 +7,7 @@ use Archive::Tar;
 use Cwd qw(getcwd);
 use English qw(-no_match_vars);
 use File::Temp qw(tempdir);
+use Git::Raw ();
 use Git::ReleaseDiffs;
 use Test::More;
 
@@ -77,6 +78,9 @@ write_file( 'VERSION', "1.0.1\n" );
 write_file( 'ChangeLog', "staged release\nprevious release\n" );
 write_file( 'source.pm', "staged code\n" );
 write_file( 'new file.txt', "new staged file\n" );
+mkdir 'lib'
+  or die $OS_ERROR;
+write_file( 'lib/nested.pm', "nested file\n" );
 write_file( 'binary.dat', "binary\0data" );
 write_file( 'executable', "#!/bin/sh\n" );
 chmod oct '0755', 'executable'
@@ -104,7 +108,7 @@ subtest 'staged release' => sub {
   unlike $release->get_diffs, qr/unstaged\ code/xsm, 'unstaged change omitted';
 
   is_deeply [ sort @{ $release->get_diff_list } ],
-    [ sort qw(ChangeLog VERSION binary.dat executable link renamed.txt source.pm), 'new file.txt' ], 'listing contains surviving changed files';
+    [ sort qw(ChangeLog VERSION binary.dat executable lib/nested.pm link renamed.txt source.pm), 'new file.txt' ], 'listing contains surviving changed files';
 
   # Even subsequent index changes cannot affect the captured tree.
   write_file( 'source.pm', "later staged code\n" );
@@ -114,6 +118,7 @@ subtest 'staged release' => sub {
 
   is $tar->get_content('release-1.0.1/source.pm'), "staged code\n", 'archive uses captured tree';
   is $tar->get_content('release-1.0.1/new file.txt'), "new staged file\n", 'new file archived';
+  is $tar->get_content('release-1.0.1/lib/nested.pm'), "nested file\n", 'nested file archived';
   is $tar->get_content('release-1.0.1/binary.dat'), "binary\0data", 'binary bytes preserved';
 
   my %entries = map { $_->full_path => $_ } $tar->get_files;
@@ -125,6 +130,7 @@ subtest 'staged release' => sub {
   ok !$tar->contains_file('release-1.0.1/remove.txt'), 'deleted file not archived';
   ok !$tar->contains_file('release-1.0.1/untracked.txt'), 'untracked file not archived';
 
+  is scalar $release->snapshot_file('remove.txt'), undef, 'missing file returns undef';
   is $release->snapshot_file('ChangeLog'), "staged release\nprevious release\n", 'snapshot file content';
 
   # Restore intended staging for the historical commit.
@@ -153,6 +159,60 @@ write_file( 'source.pm', "newer code\n" );
 git qw(add VERSION source.pm);
 git qw(commit -qm newer);
 git qw(tag 1.0.2);
+git qw(tag 100.0.0 HEAD^{tree});
+
+########################################################################
+subtest 'invalid release tags' => sub {
+########################################################################
+  my @cases = (
+    { from_tag => 'missing', to_tag => '1.0.1', error => q{Release tag 'missing' does not exist.} },
+    { from_tag => '1.0.0', to_tag => 'missing', error => q{Release tag 'missing' does not exist.} },
+    { from_tag => '100.0.0', to_tag => '1.0.1', error => q{Release tag '100.0.0' does not refer to a commit.} },
+    { from_tag => '1.0.0', to_tag => '100.0.0', error => q{Release tag '100.0.0' does not refer to a commit.} },
+  );
+
+  my @artifacts = map { "release-1.0.4.$_" } qw(diffs lst status tar.gz);
+
+  foreach my $case (@cases) {
+    my $release = eval {
+      Git::ReleaseDiffs->new(
+        from_tag        => $case->{from_tag},
+        to_tag          => $case->{to_tag},
+        release_version => '1.0.4',
+      );
+    };
+
+    my $error = $EVAL_ERROR;
+
+    ok !$release, 'invalid tag rejected';
+    is $error, sprintf( "ERROR: %s\n", $case->{error} ), 'meaningful tag error';
+
+    foreach my $file (@artifacts) {
+      ok !-e $file, "$file not created";
+    }
+  }
+
+  foreach my $file (@artifacts) {
+    write_file( $file, "existing artifact\n" );
+  }
+
+  my $release = eval { Git::ReleaseDiffs->new( to_tag => 'missing', release_version => '1.0.4' ) };
+
+  ok !$release, 'invalid target rejected with existing artifacts';
+
+  foreach my $file (@artifacts) {
+    open my $fh, '<:raw', $file
+      or die $OS_ERROR;
+
+    my $content = <$fh>;
+    close $fh
+      or die $OS_ERROR;
+
+    is $content, "existing artifact\n", "$file unchanged";
+  }
+
+  return;
+};
 
 ########################################################################
 subtest 'historical release' => sub {
@@ -172,7 +232,7 @@ subtest 'historical release' => sub {
 
   my $default = Git::ReleaseDiffs->new( release_version => '1.0.3' );
 
-  is $default->get_from_tag, '1.0.2', 'unreachable higher tag ignored';
+  is $default->get_from_tag, '1.0.2', 'unreachable and non-commit higher tags ignored';
 
   {
     local $ENV{LAST_TAG} = '1.0.0';

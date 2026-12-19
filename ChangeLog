@@ -1,3 +1,26 @@
+Sat Dec 19 09:20:00 2026  Rob Lauer  <rclauer@gmail.com>
+
+	[2.6.6-5]:
+
+	[code]:
+	* cpanfileL generated
+	* lib/Git/ReleaseDiffs.pm.in
+	(_git, _snapshot_files, _diff, _status): removed
+	(_tag_commit)
+	- validate release tags
+	(_last_tag)
+	- use Git::Raw ancestry checks
+	(new)
+	- restore lazy Git::Raw loading
+	- capture index or tagged tree
+	(snapshot_file, write_tarball)
+	- read blobs and file modes directly from tree entries
+	(_diffs)
+	- derive all comparisons from a single diff object
+	* t/release-diffs.t
+	- test invalid tags, nested paths and artifact preservation
+	* tests-requires: Git::Raw
+
 Sat Dec 19 08:35:00 2026  Rob Lauer  <rclauer@gmail.com>
 
 	[2.6.6-4]:

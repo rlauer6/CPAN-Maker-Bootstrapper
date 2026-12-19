@@ -1,5 +1,5 @@
 requires "CLI::Simple", "2.3.0";
-requires "CLI::Simple", "2.7.1";
+requires "CLI::Simple", "2.8.0";
 requires "CPAN::Maker", "2.0.11";
 requires "CPAN::Meta", "2.150010";
 requires "Class::Accessor::Fast", "0.51";
@@ -9,6 +9,7 @@ requires "File::Copy::Recursive", "0.45";
 requires "File::HomeDir", "1.006";
 requires "File::ShareDir", "1.118";
 requires "File::Which", "1.27";
+requires "Git::Raw", "0.90";
 requires "HTTP::Tiny", "0";
 requires "IO::Interactive", "1.027";
 requires "IO::Socket::SSL", "0";
