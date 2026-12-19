@@ -1,5 +1,8 @@
 #-*- mode: makefile; -*-
 
+########################################################################
+# test-requires
+########################################################################
 test-requires: test-requires.raw
 test-requires.raw: test-requires.scan
 test-requires.scan: $(TESTS)
@@ -13,6 +16,9 @@ test-requires.cpanfile: test-requires
 	  mv "$$tmp" "$@"; \
 	fi
 
+########################################################################
+# test/test-local
+########################################################################
 .PHONY: test-local
 test-local::
 
@@ -22,25 +28,38 @@ test: $(SOURCE_FILES) test-local | local/.installed ## run unit tests
 
 check: $(SOURCE_FILES) ## syntax check and create source from .in file
 
+########################################################################
+# test-release (user defined)
+########################################################################
 .PHONY: test-release
 test-release:: ## project-specific release qualification
 
 SMOKE_TESTS ?=
 
+########################################################################
+# test-smoke (user defined)
+########################################################################
 .PHONY: test-smoke
 test-smoke:: ## execute selected tests on demand
 	$(NO_ECHO)if [ -n "$(strip $(SMOKE_TESTS))" ]; then \
 	  PERL5LIB= prove $(PERLINCLUDE) $(SMOKE_TESTS); \
 	fi
 
+########################################################################
+# test-author/author-local
+########################################################################
+
 AUTHOR_TESTS ?= $(shell test ! -d xt/author || find xt/author -maxdepth 1 -type f -name '*.t' -print)
 
 .PHONY: test-author
-test-author:: ## author tests
+test-author:: $(SOURCE_FILES) ## author tests
 	$(NO_ECHO)if [[ -n "$(strip $(AUTHOR_TESTS))" ]]; then \
 	  PERL5LIB= prove $(PERLINCLUDE) $(AUTHOR_TESTS); \
 	fi
 
+########################################################################
+# author-test-requires/author-test-requires
+########################################################################
 ifneq ($(strip $(AUTHOR_TESTS)),)
 
 .PHONY: author-test-requires
@@ -71,6 +90,9 @@ author-test-requires.cpanfile: author-test-requires
 	  mv "$$tmp" "$@"; \
 	fi
 
+########################################################################
+# author-local
+########################################################################
 .PHONY: author-local
 author-local: author-test-requires.cpanfile ## install dependencies for selected author tests
 	$(NO_ECHO)if [[ -z "$(CPAN_INSTALLER)" ]]; then \

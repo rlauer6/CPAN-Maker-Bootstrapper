@@ -431,7 +431,9 @@ CLEANFILES += \
 clean-local::
 
 clean: clean-local ## removes temporary build artifacts
-	$(NO_ECHO)rm -f $(CLEANFILES)
+	$(NO_ECHO)rm -f $(CLEANFILES); \
+	find lib -name '*.pm' -delete
+
 
 .PHONY: basedir
 basedir:
@@ -478,4 +480,34 @@ extra-files.mk: extra-files
 ifeq ($(BOOTSTRAP_BUILD),)
 -include extra-files.mk
 endif
+
+########################################################################
+# make install
+########################################################################
+.PHONY: install
+install: $(TARBALL) ## install the tarball to your $(HOME)/lib/perl5 directory
+	$(NO_ECHO)if [[ -n "$(CPM)" ]]; then \
+	  $(CPM) install \
+	    -L $(HOME) \
+	    --resolver 02packages,https://cpan.openbedrock.net/orepan2 \
+	    --verbose \
+	    --show-build-log-on-failure $<; \
+	elif [[ -n "$(CARTON)" ]]; then \
+	  test -n "$(SKIP_TESTS)" && skip_tests='-n'; \
+	  PERL_CPANM_OPT='' cpanm $$skip_tests -v -l $(HOME) $<; \
+	fi
+
+########################################################################
+# make archive
+########################################################################
+.PHONY: archive $(PROJECT_NAME)-$(VERSION)-archive.tar.gz
+archive: $(PROJECT_NAME)-$(VERSION)-archive.tar.gz ## create a git archive of the currently stage and tracked files
+
+$(PROJECT_NAME)-$(VERSION)-archive.tar.gz:
+	$(NO_ECHO)git archive \
+	  --format=tar.gz \
+	  --prefix=$(PROJECT_NAME)/ \
+	  -o $@ $$(stash=$$(git stash create); \
+	echo $${stash:-HEAD}); \
+	ls -arlt $@
 
