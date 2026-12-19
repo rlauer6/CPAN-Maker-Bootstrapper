@@ -1,3 +1,15 @@
+Sat Dec 19 07:25:00 2026  Rob Lauer  <rclauer@gmail.com>
+
+	[2.6.6-2]:
+	* cmb_md5sums.txt: generated
+	* README.md: generated
+	* Makefile
+	(PERL_MODULES, SOURCE_FILES, TESTS)
+	- include generated primary module and unit test in first build scan
+	* share/cli-module.pm.tmpl
+	- explicitly declare CLI::Simple dependency
+	* t/cli-scaffolding.t: new
+
 Sat Dec 19 06:54:00 2026  Rob Lauer  <rclauer@gmail.com>
 
 	[2.6.6-1]:
