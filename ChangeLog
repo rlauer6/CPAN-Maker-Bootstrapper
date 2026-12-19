@@ -1,3 +1,22 @@
+Sat Dec 19 06:54:00 2026  Rob Lauer  <rclauer@gmail.com>
+
+	[2.6.6-1]:
+
+	* VERSION: bump
+	* .includes/test.mk
+	(AUTHOR_TEST_SOURCES): new
+	(author-test-requires)
+	- scan all author tests and helpers recursively
+	- preserve explicit dependency directives
+	- retain existing list if no sources or scan fails
+	(author-test-requires.cpanfile)
+	- omit excluded modules
+	(author-local)
+	- install dependencies independently of test selection
+	* README-TESTING.md.in
+	- clarify dependency discovery and test execution
+	* t/author-testing.t: new
+
 Wed Dec 16 07:34:08 2026  Rob Lauer  <rclauer@gmail.com>
 
 	[2.6.5]:

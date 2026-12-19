@@ -50,7 +50,7 @@ projects without requiring additional configuration.
 |---|---|
 | `test` | Build the software as necessary, resolve distribution test dependencies, and execute distribution tests. |
 | `test-local` | Extension point for project-specific development testing activities. |
-| `author-local` | Discover and install Perl module dependencies required by the selected author tests. |
+| `author-local` | Discover and install Perl module dependencies required by all author tests. |
 | `test-author` | Execute the selected author tests. |
 | `test-release` | Extension point for project-specific release qualification. |
 | `test-smoke` | Execute an explicitly selected collection of tests without initiating build activities or dependency resolution. |
@@ -404,24 +404,15 @@ make test-author
 ```
 
 By default, CMB executes the test files located directly within
-`xt/author/`. If `AUTHOR_TESTS` is empty, neither `test-author` nor
-`author-local` performs its default operation.
+`xt/author/`. If `AUTHOR_TESTS` is empty, no tests are executed.
 
-The `test-author` target does not build the software, regenerate
-source files, or install dependencies. It executes the selected tests
-against the existing development environment. In particular, changes
-to `.pm.in` files are not reflected in the generated `.pm` files until
-the appropriate build targets have been executed. Use `make check`
-to regenerate source files and perform syntax checks when necessary.
+The `test-author` target updates generated source files before executing
+the selected tests. It does not install dependencies or prepare the
+external testing environment.
 
-This separation is intentional. An author may wish to execute the same
-tests repeatedly while making changes to the environment rather than
-to the software itself. For example, an author might execute a
-collection of database integration tests against several versions of a
-database server without modifying the Perl source code.
-
-Authors are responsible for ensuring that the software and its testing
-environment are in the desired state before executing author tests.
+Authors can execute the same tests repeatedly against different
+environments, such as several versions of a database server, without
+reinstalling dependencies.
 
 ### Testing Optional Features
 
@@ -501,7 +492,7 @@ does not attempt to execute the database-specific tests.
 ### Selecting Author Tests
 
 The `AUTHOR_TESTS` Makefile variable defines the collection of author
-tests upon which CMB operates. Authors can override this variable in
+tests to execute. Authors can override this variable in
 `project.mk` or on the command line.
 
 For example, to execute a single author test:
@@ -516,17 +507,7 @@ To execute a collection of tests located in a subdirectory:
 make test-author AUTHOR_TESTS="$(find xt/author/database/mysql -name '*.t' -type f | paste -sd ' ' -)"
 ```
 
-The same variable controls the discovery of author test
-dependencies. To discover and install the Perl module dependencies
-required by the MySQL tests:
-
-```shell
-make author-local AUTHOR_TESTS="$(find xt/author/database/mysql -name '*.t' -type f | paste -sd ' ' -)"
-```
-
-The meaning of `AUTHOR_TESTS` is therefore consistent across both
-targets: it identifies the collection of tests upon which the
-requested operation is performed.
+This selection does not affect dependency discovery or installation.
 
 ### Recursive Test Discovery
 
@@ -541,27 +522,36 @@ In such cases, recursive discovery can be enabled by defining
 AUTHOR_TESTS := $(shell find xt/author -type f -name '*.t' -print)
 ```
 
-Both `author-local` and `test-author` will then operate on all author
-tests, regardless of their location within the directory hierarchy.
+The `test-author` target will then execute all author tests.
 
 ### Installing Dependencies for All Author Tests
 
-For projects with separately executable collections of author tests,
-it may be convenient to install the Perl module dependencies for all
-author tests at once while retaining selective test execution.
-
-This can be accomplished without modifying `project.mk`:
-
 ```shell
-make author-local AUTHOR_TESTS="$(find xt/author -type f -name '*.t' -print | paste -sd ' ' -)"
+make author-local
 ```
+
+CMB recursively scans Perl tests and helper files (`.t`, `.pm` and
+`.pl`) under `xt/author/`, regardless of the value of `AUTHOR_TESTS`.
+Use `make author-test-requires` to refresh the dependency list without
+installing modules.
+
+The generated `author-test-requires` file supports explicit directives:
+
+```text
++Some::Module 1.20
+-Another::Module
+```
+
+A leading `+` preserves a manually specified dependency and version
+across scans. A leading `-` excludes a module from the generated
+cpanfile and is preserved across scans. Exclusion takes precedence if
+both directives exist for the same module. Other entries are regenerated
+from the scan, excluding modules provided by the project. If no Perl
+source files exist under `xt/author/`, any existing dependency list is
+retained.
 
 Installing the dependencies for all author tests does not obligate the
 author to execute all of those tests within the same environment.
-
-Since the dependencies are installed into the common local development
-environment, authors can subsequently execute individual collections
-of tests as their respective environmental requirements are satisfied.
 
 ### Organizing Tests by Environmental Requirements
 
@@ -712,13 +702,8 @@ CMB.
 
 ### Preparing Dependencies
 
-The Perl module dependencies required by a particular collection of
-tests can be installed using `author-local` and the same test
-selection mechanism used by `test-author`.
-
-Alternatively, the author can
-[install dependencies for all author tests](#installing-dependencies-for-all-author-tests)
-at once and execute individual collections as their respective
+Use `make author-local` to install the dependencies for all author
+tests, then execute individual collections as their respective
 environmental requirements are satisfied.
 
 ### Extending the Framework
@@ -841,8 +826,8 @@ install dependencies, or otherwise prepare the testing
 environment. CMB establishes the Perl include paths and invokes the
 test harness using the selected tests.
 
-As with `test-author`, changes to source templates such as `.pm.in`
-files must be reflected in the generated source files before testing.
+Unlike `test-author`, changes to source templates such as `.pm.in`
+files are not regenerated automatically. Use `make check` when necessary.
 The author is responsible for ensuring that the software and its
 dependencies are in the desired state.
 
@@ -1122,7 +1107,7 @@ make test-author
 ```
 
 Additional invocations of `author-local` are necessary when new Perl
-module dependencies are introduced into the selected author tests and
+module dependencies are introduced into the author tests and
 are not already available in the local development environment.
 
 ### Exercising Specialized Functionality
