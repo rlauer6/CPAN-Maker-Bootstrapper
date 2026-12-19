@@ -1370,9 +1370,13 @@ F<~/.local/share/bash-completion/completions/E<lt>aliasE<gt>>.
  # then, as it instructs:
  source ~/.local/share/bash-completion/completions/<alias>
 
-The target depends on the modulino, so it will build F<bin/E<lt>aliasE<gt>>
-first if needed. Completion is only available for modulinos that
-subclass C<CLI::Simple>.
+The target depends on the modulino, the project's primary YAML manifest
+(if present), and registered F<.roles/*/role.yml> manifests. Changes to
+these files or plugin registrations cause completion to be regenerated.
+Install changes to the primary manifest before generating completion if
+your application loads it from its installed share directory.
+
+Completion is only available for modulinos that subclass C<CLI::Simple>.
 
 =item C<make help>
 

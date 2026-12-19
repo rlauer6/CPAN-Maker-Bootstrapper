@@ -1,3 +1,23 @@
+Sat Dec 19 16:00:00 2026  Rob Lauer  <rclauer@gmail.com>
+
+	[2.6.6-6]:
+	* README.md: generated
+	* release-notes.md: updated
+	* release-notes/release-notes-2.6.6.md: new
+	* cmb_md5sums.txt: likewise
+	* .includes/bash-completion.mk
+	- regenerate completion when manifests or plugin registrations change
+
+	[code]:
+	* cpanfile: generated
+	* lib/CPAN/Maker/Bootstrapper.pm.in: document completion prerequisites
+
+	[tests]:
+	* t/bash-completion.t: new
+	* test-requires: -Git::Raw
+	* xt/author/00-integrtion.t: new
+	* xt/author/release-diffs.t: moved
+
 Sat Dec 19 09:20:00 2026  Rob Lauer  <rclauer@gmail.com>
 
 	[2.6.6-5]:

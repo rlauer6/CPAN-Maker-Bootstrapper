@@ -9,7 +9,6 @@ requires "File::Copy::Recursive", "0.45";
 requires "File::HomeDir", "1.006";
 requires "File::ShareDir", "1.118";
 requires "File::Which", "1.27";
-requires "Git::Raw", "0.90";
 requires "HTTP::Tiny", "0";
 requires "IO::Interactive", "1.027";
 requires "IO::Socket::SSL", "0";

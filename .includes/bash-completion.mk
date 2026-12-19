@@ -14,7 +14,11 @@ $(MODULINO): $(MODULE_PATH) $(wildcard $(MODULINO).in)
 
 COMPLETION_PATH = ~/.local/share/bash-completion/completions/$(ALIAS)
 
-$(COMPLETION_PATH): $(MODULINO)
+# The manifest name follows the distribution, not the wrapper alias.
+COMPLETION_MANIFESTS = $(wildcard $(call lc,$(PROJECT_NAME)).yml .roles/*/role.yml)
+
+# Directory timestamps also detect plugin registration and removal.
+$(COMPLETION_PATH): $(MODULINO) $(COMPLETION_MANIFESTS) $(wildcard .roles/ .roles/*/)
 	$(NO_ECHO)$(MODULINO) -generate-completion >$@ 2>/dev/null || \
 	echo "ERROR: only sub-classes of CLI::Simple can -generate-completion"
 

@@ -6,6 +6,9 @@ roles:
   change-log:
     role: CPAN::Maker::Bootstrapper::Role::LLM::ChangeLog
     description: Generate a ChangeLog
+    options:
+      - from-tag
+      - to-tag
   code-finding:
     role: CPAN::Maker::Bootstrapper::Role::LLM::Reviewer
     description: Find issues in source code
@@ -24,10 +27,17 @@ roles:
   release-notes:
     role: CPAN::Maker::Bootstrapper::Role::LLM::ReleaseNotes
     description: Generate release notes
+    options:
+      - from-tag
+      - to-tag
   update-annotations:
     role: CPAN::Maker::Bootstrapper::Role::LLM::Annotator
     description: Update source annotations
 options:
+  - spec: from-tag=s
+    description: Comparison baseline tag
+  - spec: to-tag=s
+    description: Historical target tag (default is the index)
   - spec: max-tokens|t=i
     description: Maximum number of tokens
   - spec: model|M=s

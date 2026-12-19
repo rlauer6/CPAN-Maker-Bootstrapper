@@ -1320,9 +1320,13 @@ regenerated so the build incorporates the updated settings.
         # then, as it instructs:
         source ~/.local/share/bash-completion/completions/<alias>
 
-    The target depends on the modulino, so it will build `bin/<alias>`
-    first if needed. Completion is only available for modulinos that
-    subclass `CLI::Simple`.
+    The target depends on the modulino, the project's primary YAML manifest
+    (if present), and registered `.roles/*/role.yml` manifests. Changes to
+    these files or plugin registrations cause completion to be regenerated.
+    Install changes to the primary manifest before generating completion if
+    your application loads it from its installed share directory.
+
+    Completion is only available for modulinos that subclass `CLI::Simple`.
 
 - `make help`
 
