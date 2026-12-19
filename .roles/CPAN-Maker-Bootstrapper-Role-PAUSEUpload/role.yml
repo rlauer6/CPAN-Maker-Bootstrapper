@@ -1,4 +1,6 @@
 version: 1.0.0
 distribution: CPAN-Maker-Bootstrapper-Role-PAUSEUpload
 roles:
-  publish-to-cpan: CPAN::Maker::Bootstrapper::Role::PAUSEUpload
+  publish-to-cpan:
+    role: CPAN::Maker::Bootstrapper::Role::PAUSEUpload
+    description: Upload a distribution to PAUSE

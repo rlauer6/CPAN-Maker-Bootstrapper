@@ -1,4 +1,5 @@
 requires "CLI::Simple", "2.3.0";
+requires "CLI::Simple", "2.7.1";
 requires "CPAN::Maker", "2.0.11";
 requires "CPAN::Meta", "2.150010";
 requires "Class::Accessor::Fast", "0.51";

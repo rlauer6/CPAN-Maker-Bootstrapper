@@ -5,29 +5,65 @@ use strict;
 use warnings;
 
 use Archive::Tar;
-use Cwd qw(getcwd);
-use Data::Dumper;
-use File::Basename qw(basename);
-use CLI::Simple::Utils qw(slurp);
-
+use Cwd qw(abs_path getcwd);
+use English qw(-no_match_vars);
 use version;
 
 use parent qw(Class::Accessor::Fast);
 
 __PACKAGE__->follow_best_practice;
-__PACKAGE__->mk_accessors(qw(repo last_tag diffs diff_list status repo_path release_version));
+__PACKAGE__->mk_accessors(
+  qw(last_tag from_tag to_tag diffs diff_list status repo_path release_version base_tree target_tree target_files));
 
 caller or exit __PACKAGE__->main;
 
 ########################################################################
+sub _git {
+########################################################################
+  my ( $self, @args ) = @_;
+
+  open my $fh, '-|', 'git', '-C', $self->get_repo_path, @args
+    or die "ERROR: could not execute git: $OS_ERROR\n";
+
+  binmode $fh, ':raw';
+
+  local $INPUT_RECORD_SEPARATOR;
+  my $output = <$fh> // q{};
+
+  close $fh
+    or die sprintf "ERROR: git %s failed (status %d)\n", join( q{ }, @args ), $CHILD_ERROR;
+
+  return $output;
+}
+
+########################################################################
+sub _tag_commit {
+########################################################################
+  my ( $self, $tag ) = @_;
+
+  my $commit = $self->_git( 'rev-parse', '--verify', "refs/tags/$tag^{commit}" );
+  chomp $commit;
+
+  return $commit;
+}
+
+########################################################################
 sub _last_tag {
 ########################################################################
-  my ( $self, $repo ) = @_;
+  my ( $self, $commit ) = @_;
 
-  my @tags = map { basename( $_->name ) } grep { $_->name =~ /\d+[.]\d+[.]\d+$/xsm } $repo->tags;
+  my @tags = grep {/\Av?\d+[.]\d+[.]\d+\z/xsm} split /\n/xsm, $self->_git( 'tag', '--merged', $commit );
 
-  return
-    if !@tags;
+  my $target = $self->get_to_tag;
+
+  if ( defined $target ) {
+    # A historical target is not itself a comparison baseline.
+    @tags = grep { $_ ne $target } @tags;
+
+    if ( $target =~ /\Av?\d+[.]\d+[.]\d+\z/xsm ) {
+      @tags = grep { version->parse($_) < version->parse($target) } @tags;
+    }
+  }
 
   @tags = reverse sort { version->parse($a) <=> version->parse($b) } @tags;
 
@@ -39,43 +75,136 @@ sub new {
 ########################################################################
   my ( $class, @args ) = @_;
 
-  eval { require Git::Raw; 1; } or do {
-    die "ERROR: Git::Raw is not installed.\n";
-  };
-
-  my $options = ref $args[0] ? $args[0] : {@args};
+  my $options = ref $args[0] ? { %{ $args[0] } } : {@args};
 
   $options->{repo_path} //= getcwd;
 
+  die "ERROR: directory not found\n"
+    if !-d $options->{repo_path};
+
+  $options->{repo_path} = abs_path( $options->{repo_path} );
+
   my $self = $class->SUPER::new($options);
 
-  die "ERROR: directory not found\n"
-    if !-d $self->get_repo_path;
+  my $root = $self->_git( 'rev-parse', '--show-toplevel' );
+  chomp $root;
+  $self->set_repo_path($root);
 
-  die sprintf "ERROR: not a git repository (%s)\n", $self->get_repo_path
-    if !-d sprintf '%s/.git', $self->get_repo_path;
+  # Resolve the target once. write-tree captures the staged snapshot,
+  # including new files, without committing or changing the working tree.
+  my $to_tag        = $self->get_to_tag;
+  my $target_commit = defined $to_tag ? $self->_tag_commit($to_tag) : 'HEAD';
 
-  if ( !$self->get_release_version ) {
-    my $release_version = eval { slurp('VERSION') };
-    die "ERROR: could not determine release version\n"
-      if !$release_version;
+  my $target_tree
+    = defined $to_tag
+    ? $self->_git( 'rev-parse', '--verify', "$target_commit^{tree}" )
+    : $self->_git('write-tree');
+
+  chomp $target_tree;
+  $self->set_target_tree($target_tree);
+
+  my $from_tag = $self->get_from_tag // $self->get_last_tag // $ENV{LAST_TAG} // $self->_last_tag($target_commit);
+
+  die "ERROR: no previous release tag found; specify from_tag\n"
+    if !defined $from_tag;
+
+  $self->set_from_tag($from_tag);
+  $self->set_last_tag($from_tag);
+
+  my $base_commit = $self->_tag_commit($from_tag);
+  my $base_tree   = $self->_git( 'rev-parse', '--verify', "$base_commit^{tree}" );
+  chomp $base_tree;
+  $self->set_base_tree($base_tree);
+
+  $self->_snapshot_files;
+
+  if ( !defined $self->get_release_version ) {
+    my $release_version = $self->snapshot_file('VERSION');
+
+    die "ERROR: could not determine release version from selected snapshot\n"
+      if !defined $release_version || !length $release_version;
 
     chomp $release_version;
-
     $self->set_release_version($release_version);
   }
 
-  my $repo = Git::Raw::Repository->open( $self->get_repo_path );
-
-  $self->set_repo($repo);
-
-  $self->set_last_tag( $ENV{LAST_TAG} // $self->_last_tag($repo) );
+  die "ERROR: invalid release version\n"
+    if $self->get_release_version !~ /\A\d+[.]\d+[.]\d+\z/xsm;
 
   $self->_diffs;
-
   $self->_status;
 
   return $self;
+}
+
+########################################################################
+sub get_repo {
+########################################################################
+  my ($self) = @_;
+
+  # Retain the old repository accessor for callers that need Git::Raw.
+  if ( !defined $self->{repo} ) {
+    eval { require Git::Raw; 1; }
+      or die "ERROR: Git::Raw is not installed.\n";
+
+    $self->{repo} = Git::Raw::Repository->open( $self->get_repo_path );
+  }
+
+  return $self->{repo};
+}
+
+########################################################################
+sub set_repo {
+########################################################################
+  my ( $self, $repo ) = @_;
+
+  $self->{repo} = $repo;
+
+  return $repo;
+}
+
+########################################################################
+sub _snapshot_files {
+########################################################################
+  my ($self) = @_;
+
+  my %files;
+
+  foreach my $entry ( split /\0/xsm, $self->_git( 'ls-tree', '-r', '-z', $self->get_target_tree ) ) {
+    my ( $info, $path ) = split /\t/xsm, $entry, 2;
+    my ( $mode, $type, $oid ) = split /\s+/xsm, $info;
+
+    $files{$path} = { mode => $mode, type => $type, oid => $oid };
+  }
+
+  $self->set_target_files( \%files );
+
+  return;
+}
+
+########################################################################
+sub snapshot_file {
+########################################################################
+  my ( $self, $path ) = @_;
+
+  my $entry = $self->get_target_files->{$path};
+
+  return
+    if !$entry || $entry->{type} ne 'blob';
+
+  return $self->_git( 'cat-file', 'blob', $entry->{oid} );
+}
+
+########################################################################
+sub _diff {
+########################################################################
+  my ( $self, @args ) = @_;
+
+  return $self->_git(
+    'diff',           '--no-ext-diff', '--no-textconv',      '--no-color',
+    '--find-renames', @args,           $self->get_base_tree, $self->get_target_tree,
+    '--'
+  );
 }
 
 ########################################################################
@@ -83,41 +212,9 @@ sub _status {
 ########################################################################
   my ($self) = @_;
 
-  my $repo = $self->get_repo;
-  my $head = $repo->head->peel('commit');
-
-  # HEAD -> index
-  my $diff = $repo->diff( { tree => $head->tree, } );
-
-  # index -> working tree
-  my $worktree_diff = $repo->diff;
-
-  # Produce HEAD -> working tree, equivalent to:
-  #
-  #   git diff --name-status HEAD
-  #
-  $diff->merge($worktree_diff);
-
-  $self->set_status( $diff->buffer('name_status') );
+  $self->set_status( $self->_diff('--name-status') );
 
   return;
-}
-
-########################################################################
-sub write_status {
-########################################################################
-  my ($self) = @_;
-
-  my $file = sprintf 'release-%s.status', $self->get_release_version;
-
-  open my $fh, '>', $file
-    or die "ERROR: could not open $file for writing: $!\n";
-
-  print {$fh} $self->get_status;
-
-  close $fh;
-
-  return $file;
 }
 
 ########################################################################
@@ -125,22 +222,9 @@ sub _diffs {
 ########################################################################
   my ($self) = @_;
 
-  my $repo = $self->get_repo;
-  my $tag  = sprintf 'refs/tags/%s', $self->get_last_tag;
-  my $ref  = Git::Raw::Reference->lookup( $tag, $repo );
+  $self->set_diffs( $self->_diff('--patch') );
 
-  my $commit = $ref->peel('commit');
-
-  my $index = $repo->index;
-  $index->read;
-  my $index_tree = $index->write_tree;
-
-  my $diff = $commit->tree->diff( $index_tree, {} );
-
-  $self->set_diffs( $diff->buffer('patch') );
-
-  my @files = map { $_->new_file->path }
-    grep { $_->status =~ /^(?:added|modified|renamed)$/xsm } $diff->deltas;
+  my @files = split /\0/xsm, $self->_diff( '--name-only', '-z', '--diff-filter=ACMRT' );
 
   $self->set_diff_list( \@files );
 
@@ -148,20 +232,37 @@ sub _diffs {
 }
 
 ########################################################################
+sub _write_artifact {
+########################################################################
+  my ( $self, $extension, $content ) = @_;
+
+  my $file = sprintf 'release-%s.%s', $self->get_release_version, $extension;
+
+  open my $fh, '>:raw', $file
+    or die "ERROR: could not open $file for writing: $OS_ERROR\n";
+
+  print {$fh} $content;
+
+  close $fh
+    or die "ERROR: could not close $file: $OS_ERROR\n";
+
+  return $file;
+}
+
+########################################################################
+sub write_status {
+########################################################################
+  my ($self) = @_;
+
+  return $self->_write_artifact( 'status', $self->get_status );
+}
+
+########################################################################
 sub write_diffs {
 ########################################################################
   my ($self) = @_;
 
-  my $file = sprintf 'release-%s.diffs', $self->get_release_version;
-
-  open my $fh, '>', $file
-    or die "ERROR: could not open $file for writing: $!\n";
-
-  print {$fh} $self->get_diffs;
-
-  close $fh;
-
-  return $file;
+  return $self->_write_artifact( 'diffs', $self->get_diffs );
 }
 
 ########################################################################
@@ -169,16 +270,7 @@ sub write_list {
 ########################################################################
   my ($self) = @_;
 
-  my $file = sprintf 'release-%s.lst', $self->get_release_version;
-
-  open my $fh, '>', $file
-    or die "ERROR: could not open $file for writing: $!\n";
-
-  print {$fh} "$_\n" for @{ $self->get_diff_list };
-
-  close $fh;
-
-  return $file;
+  return $self->_write_artifact( 'lst', join q{}, map {"$_\n"} @{ $self->get_diff_list } );
 }
 
 ########################################################################
@@ -186,24 +278,32 @@ sub write_tarball {
 ########################################################################
   my ($self) = @_;
 
-  my $tag = $self->get_release_version;
+  my $prefix  = sprintf 'release-%s', $self->get_release_version;
+  my $tarball = "$prefix.tar.gz";
+  my $tar     = Archive::Tar->new;
 
-  my $tarball = sprintf 'release-%s.tar.gz', $tag;
-  my $prefix  = sprintf 'release-%s',        $tag;
+  foreach my $file ( @{ $self->get_diff_list } ) {
+    my $entry = $self->get_target_files->{$file};
 
-  my $tar = Archive::Tar->new;
-
-  for my $file ( @{ $self->get_diff_list } ) {
-    if ( -e $file ) {
-      $tar->add_files($file);
-      $tar->rename( $file, "$prefix/$file" );
+    if ( $entry->{type} ne 'blob' ) {
+      warn "WARNING: $file has no file content (Git submodule), skipping archive entry\n";
+      next;
     }
-    else {
-      warn "WARNING: $file not found, skipping\n";
+
+    my $content = $self->snapshot_file($file);
+    my %options = ( mode => oct( $entry->{mode} ) & oct '0777' );
+
+    if ( $entry->{mode} eq '120000' ) {
+      %options = ( type => Archive::Tar::Constant::SYMLINK(), linkname => $content, mode => oct '0777' );
+      $content = q{};
     }
+
+    $tar->add_data( "$prefix/$file", $content, \%options )
+      or die "ERROR: could not add $file to $tarball\n";
   }
 
-  $tar->write( $tarball, COMPRESS_GZIP );
+  $tar->write( $tarball, COMPRESS_GZIP )
+    or die "ERROR: could not write $tarball\n";
 
   return $tarball;
 }
@@ -221,7 +321,50 @@ sub main {
   my $status  = $release->write_status;
   my $tarball = $release->write_tarball;
 
-  printf "wrote: %s\n", $_ for ( $diffs, $list, $tarball );
+  printf "wrote: %s\n", $_ for ( $diffs, $list, $status, $tarball );
 
   return 0;
 }
+
+1;
+
+__END__
+
+=pod
+
+=head1 NAME
+
+Git::ReleaseDiffs - Generate consistent release comparison artifacts
+
+=head1 SYNOPSIS
+
+  my $release = Git::ReleaseDiffs->new(
+    release_version => '2.8.0',
+    from_tag        => '2.7.1',
+    to_tag          => '2.8.0',
+  );
+
+  $release->write_diffs;
+  $release->write_list;
+  $release->write_status;
+  $release->write_tarball;
+
+=head1 DESCRIPTION
+
+Without C<to_tag>, the target is a snapshot of the staged index.
+With C<to_tag>, the target is the tree of that tag. The repository
+need not be checked out at the target. C<from_tag> selects the baseline
+and overrides C<LAST_TAG>; otherwise the highest reachable numeric
+release tag is used (preceding the target version for a historical
+numeric tag).
+
+C<release_version> labels the output files and defaults to the
+selected tree's F<VERSION> file. All four artifacts compare or read
+the same two trees. Status and diffs include deletions; the listing
+and archive contain surviving changed paths. Git submodules have no
+file blob and are omitted from the archive.
+
+C<snapshot_file($path)> reads a blob from the captured target tree,
+or returns undef when no such blob exists.
+
+=cut

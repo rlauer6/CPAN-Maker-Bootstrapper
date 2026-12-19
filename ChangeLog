@@ -1,3 +1,47 @@
+Sat Dec 19 08:35:00 2026  Rob Lauer  <rclauer@gmail.com>
+
+	[2.6.6-4]:
+	* README.md: generated
+
+	[code:]:
+	* cpanfile: generated
+	* lib/Git/ReleaseDiffs.pm.in
+	(new)
+	- accept from_tag and to_tag
+	- capture immutable index or tagged tree
+	(_last_tag)
+	- restrict automatic baseline to reachable release tags
+	(_git, _tag_commit, _snapshot_files, snapshot_file): new
+	(_diffs, _status)
+	- use the same release range
+	(_write_artifact): new
+	(write_tarball)
+	- archive changed files from the selected tree
+	- preserve symlinks and file modes
+
+	[tests]:
+	* t/release-diffs.t: new
+	* test-requires: CLI-Simple 2.8.0
+
+Sat Dec 19 07:43:00 2026  Rob Lauer  <rclauer@gmail.com>
+
+	[2.6.6-3]:
+
+	* lib/CPAN/Maker/Bootstrapper.pm.in
+	- require CLI::Simple 2.8.0
+	- document plugin command metadata and help
+	* lib/CPAN/Maker/Bootstrapper/Role/AddPlugin.pm.in
+	(cmd_add_plugin)
+	- advertise command help
+	(_check_roles)
+	- validate merged manifest using CLI::Simple
+	- support metadata and nested role declarations
+	- keep core options global
+	* .roles/CPAN-Maker-Bootstrapper-Role-LLM/role.yml
+	* .roles/CPAN-Maker-Bootstrapper-Role-PAUSEUpload/role.yml
+	- add help descriptions
+	* t/plugin-help.t: new
+
 Sat Dec 19 07:25:00 2026  Rob Lauer  <rclauer@gmail.com>
 
 	[2.6.6-2]:
