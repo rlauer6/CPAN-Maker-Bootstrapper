@@ -1,4 +1,4 @@
-348708bd3d85e004218c5367077e666b  Makefile
+8ecf9c6cb534416c4791051d404c6569  Makefile
 7cb780d7ff3d34a712a6557b5a757372  .includes/add-plugin.mk
 7fd7824890663071227625689f5c84af  .includes/bash-completion.mk
 f51de836cedb276b2a35c264cf93d186  .includes/bootstrap.mk
@@ -8,7 +8,7 @@ e3b0da5b0585c993193fb123c6bb79fd  .includes/git.mk
 7fd9eb69f1e042ca45c0dc0b718bd131  .includes/help.mk
 7577df7cbab5c60ca643f06810e53e2f  .includes/local.mk
 a9814bb82ad9180a4a7480a23ebdc755  .includes/modulino.mk
-225d1f2c10adae8861c18348da0cc167  .includes/perl.mk
+597afa4a6ad6028a24a0b9870c7586dd  .includes/perl.mk
 8e0e582e653a94c818f854552943095c  .includes/test.mk
 034199e82ee070fd0f5d29a0fbeabe6e  .includes/update.mk
 f19b669f132cf42e486cee2461a2ef5d  .includes/upgrade.mk

@@ -1,3 +1,13 @@
+Tue Dec 22 07:59:27 2026  Rob Lauer  <rclauer@gmail.com>
+
+	[2.6.6-7]:
+	* .includes/perl.mk
+	(tidy-changed): new
+	* Makefile
+	(README.md): substitue version README.md.in files
+	* cmb_md5sums.txt: generated
+	* t/author-testing.t: eat STDERR output
+
 Sat Dec 19 16:00:00 2026  Rob Lauer  <rclauer@gmail.com>
 
 	[2.6.6-6]:

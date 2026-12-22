@@ -167,12 +167,13 @@ REQUIRES
 
   like read_file('install.log'), qr/--cpanfile\nauthor-test-requires[.]cpanfile\n/xsm, 'author installer invoked';
 
-  {
-    local $ENV{FAIL_SCAN} = 1;
+{
+  local $ENV{FAIL_SCAN} = 1;
 
-    isnt system( 'make', '-s', 'author-test-requires' ), 0, 'scan failure reported';
-    is read_file('author-test-requires'), $expected, 'failed scan preserves dependency list';
-  }
+  isnt system('make -s author-test-requires 2>scan-error.log'), 0, 'scan failure reported';
+  like read_file('scan-error.log'), qr/author-test-requires.*Error/xsmi, 'error reported';
+  is read_file('author-test-requires'), $expected, 'failed scan preserves dependency list';
+}
 
   done_testing;
 };
