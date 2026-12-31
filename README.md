@@ -1891,8 +1891,19 @@ If you want to generate `README.md` from a custom source, create a
 
 - `--force|-f`
 
-    Overwrite an existing project. Without this flag, the command dies if a
-    `Makefile` already exists in the target directory.
+    Replace files that are already in the installation directory.
+
+    Without this option, the bootstrapper never replaces a file that differs
+    from the one in the new project. It shows the files that it would replace,
+    including your modules, and stops without changing anything. A `.pm` file
+    that has no `.pm.in` file counts too, because `make` would replace it.
+
+    With this option, it shows the files and replaces them once the new project
+    has been built. If the build fails, nothing is changed.
+
+    Lines are added to an existing `.gitignore`, with or without this option.
+
+    To refresh the build system of a project, use `make update` instead.
 
 - `--github-user|-g` USER
 

@@ -1,5 +1,20 @@
 Tue Dec 22 08:05:11 2026  Rob Lauer  <rclauer@gmail.com>
 
+	[2.6.8-1]:
+
+	[code]:
+	* lib/CPAN/Maker/Bootstrapper.pm.in: document --force
+	* lib/CPAN/Maker/Bootstrapper/Role/Installer.pm.in
+	(_import_project): do not replace files without --force
+	(_create_install_dir): do not check for a Makefile or remove files
+	(_remove_existing_files): removed
+	(_list_files, _existing_source, _find_replaced_files): new
+	(_report_existing_files, _prepare_install_dir): likewise
+	(_merge_gitignore): likewise
+
+	[tests]:
+	* t/install-safety.t: new
+
 	[2.6.8]:
 	* VERSION: bump
 	* .includes/builder.mk
