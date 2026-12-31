@@ -1,5 +1,23 @@
 Tue Dec 22 08:05:11 2026  Rob Lauer  <rclauer@gmail.com>
 
+	[2.6.8-5]:
+	* cpan-maker-bootstrapper.yml
+	- no default for --syntax
+
+	[code]:
+	* lib/CPAN/Maker/Bootstrapper.pm.in: document --syntax
+	* lib/CPAN/Maker/Bootstrapper/ConfigReader.pm.in
+	(new_empty): new
+	* lib/CPAN/Maker/Bootstrapper/Role/Init.pm.in
+	(_init_config): do not die without a configuration file
+	* lib/CPAN/Maker/Bootstrapper/Role/Installer.pm.in
+	(_import_project): no syntax checking for imports, show how to set
+	the author
+
+	[tests]:
+	* t/config.t: new
+	* t/install-safety.t: syntax checking, author
+
 	[2.6.8-4]:
 	* .includes/perl.mk
 	(%.pm): read-only

@@ -189,6 +189,13 @@ sub _import_project {
     }
   }
 
+  if ( !$self->get_username || !$self->get_email ) {
+    $self->get_logger->warn('WARNING: your name or email address was not found. To set the author of your project use:');
+    $self->get_logger->warn('  git config --global user.name "Your Name"');
+    $self->get_logger->warn('  git config --global user.email you@example.org');
+    $self->get_logger->warn('and edit the author in buildspec.yml');
+  }
+
   my $dist_dir = $self->get_dist_dir;
 
   # STUB=
@@ -251,10 +258,11 @@ sub _import_project {
     return $ENV{SYNTAX_CHECKING}
       if exists $ENV{SYNTAX_CHECKING};
 
-    return 'off'
-      if !$self->get_syntax;
+    return $self->get_syntax ? 'on' : 'off'
+      if defined $self->get_syntax;
 
-    return 'on';
+    # the dependencies of modules that are imported may not be installed
+    return $self->get_import_file_listing ? 'off' : 'on';
   };
 
   push @args, sprintf q{SYNTAX_CHECKING='%s'}, $syntax_checking;

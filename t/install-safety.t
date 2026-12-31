@@ -40,7 +40,7 @@ my @log;
 
   foreach my $name (
     qw(basedir debug dist_dir dry_run exclude force import import_file_listing installdir
-    log_level module project_tarball resources stub syntax)
+    log_level module project_tarball resources stub syntax username email)
   ) {
     no strict 'refs';
     *{"get_$name"} = sub { return $_[0]->{$name}; };
@@ -109,7 +109,15 @@ sub cmb {
 
   @log = ();
 
-  my $installer = bless { dist_dir => "$dir/share", log_level => 'info', installdir => $root, %options }, 'Local::Installer';
+  my $installer = bless {
+    dist_dir   => "$dir/share",
+    log_level  => 'info',
+    installdir => $root,
+    username   => 'me',
+    email      => 'me@example.org',
+    %options
+    },
+    'Local::Installer';
 
   # make has its own output
   open my $stdout, '>&', \*STDOUT or die $OS_ERROR;
@@ -151,6 +159,7 @@ write_file( "$dir/bin/make", <<'END_OF_MAKE', 0755 );
 #!/bin/sh
 test -n "$MAKE_FAILS" && exit 2
 test "$1" = clean && exit 0
+echo "$@" > "$MAKE_ARGS"
 
 for arg in "$@"; do
   case "$arg" in
@@ -165,7 +174,8 @@ echo "name: My::App" > buildspec.yml
 echo "tarball" > My-App-1.0.0.tar.gz
 END_OF_MAKE
 
-local $ENV{PATH} = "$dir/bin:$ENV{PATH}";
+local $ENV{PATH}      = "$dir/bin:$ENV{PATH}";
+local $ENV{MAKE_ARGS} = "$dir/make-args";
 delete local @ENV{qw(BUILD_MIRRORS LINT NO_ECHO SYNTAX_CHECKING)};
 
 ########################################################################
@@ -416,6 +426,43 @@ subtest 'import' => sub {
   like( read_file("$root/lib/My/App.pm.in"), qr/theirs/xsm, 'imported again' );
 
   is( cmb( $root, import => [$source] ), 0, 'the same module is not a problem' ) or diag join "\n", @log;
+
+  done_testing;
+};
+
+########################################################################
+subtest 'syntax checking' => sub {
+########################################################################
+  my $source = "$dir/syntax/source";
+  write_file( "$source/lib/My/App.pm", "package My::App;\n1;\n" );
+
+  my @tests = (
+    [ 'a new project',      'on',  {} ],
+    [ '--no-syntax',        'off', { syntax => 0 } ],
+    [ 'an import',          'off', { import => [$source] } ],
+    [ 'import with --syntax', 'on', { import => [$source], syntax => 1 } ],
+  );
+
+  my $n = 0;
+
+  foreach my $test (@tests) {
+    my ( $name, $expected, $options ) = @{$test};
+
+    cmb( "$dir/syntax/" . $n++ . '/My-App', %{$options} );
+    like( read_file("$dir/make-args"), qr/SYNTAX_CHECKING='$expected'/xsm, "$name: $expected" );
+  }
+
+  done_testing;
+};
+
+########################################################################
+subtest 'author' => sub {
+########################################################################
+  is( cmb("$dir/author/one/My-App"), 0, 'we know who you are' );
+  ok( !( grep {/WARNING/xsm} @log ), 'no warning' );
+
+  is( cmb( "$dir/author/two/My-App", username => q{}, email => undef ), 0, 'we do not know' ) or diag @log;
+  ok( ( grep {/git\sconfig\s--global\suser[.]name/xsm} @log ), 'and say what to do' );
 
   done_testing;
 };

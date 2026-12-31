@@ -995,6 +995,8 @@ The initial import build enforces the following settings:
     LINT=off
     SKIP_TESTS=1
 
+Use `--syntax` to check the syntax of the files.
+
 Dependency scanning remains enabled during the initial import build.
 
 ## First Task After a Successful Import
@@ -2026,6 +2028,13 @@ from then on, because `README.md` is created from it.
     `--module` option for details.
 
     When specifying a stub you cannot use the `--import` option.
+
+- `--syntax`, `--no-syntax`
+
+    Check the syntax of your modules and scripts during the first build of a new
+    project. This is off by default when you import files, because the modules
+    that they need may not be installed. After that, `make` checks them unless
+    you use `SYNTAX_CHECKING=off`.
 
 - `--username|-u` NAME
 
