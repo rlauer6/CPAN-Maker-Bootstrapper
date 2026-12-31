@@ -1,4 +1,20 @@
 Tue Dec 22 08:05:11 2026  Rob Lauer  <rclauer@gmail.com>
+	[2.6.8-3]:
+
+	[code]:
+	* lib/CPAN/Maker/Bootstrapper.pm.in
+	- document how to convert a directory
+	* lib/CPAN/Maker/Bootstrapper/Role/Installer.pm.in
+	(_relative_path, _remove_converted_files): new
+	(_import_project): remove files that have been converted
+	(_validate_import_destination): allow the import directory
+	(_import_file_listing): leave data and shell scripts where they are
+	(_exclude_import_dir): +local, blib
+	(_classify_test_file): +sh, dat
+	(_report_existing_files): suggest --import
+
+	[tests]:
+	* t/install-safety.t: convert a directory
 
 	[2.6.8-2]:
 

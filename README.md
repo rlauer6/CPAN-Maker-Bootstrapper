@@ -23,6 +23,7 @@
   * [Previewing an Import](#previewing-an-import)
   * [Creating a Project Tarball](#creating-a-project-tarball)
   * [Import Destination Safety](#import-destination-safety)
+  * [Converting a Directory](#converting-a-directory)
   * [Import Build Policy](#import-build-policy)
   * [First Task After a Successful Import](#first-task-after-a-successful-import)
   * [Next Steps](#next-steps)
@@ -841,12 +842,14 @@ Files not matching one of the recognized categories are not imported.
 
 ## Excluding Import Paths
 
-Use `--exclude` to omit directories beneath an import root.
+Use `--exclude` to omit directories beneath an import root. `local/` and
+`blib/` are always excluded, because they have files that were installed or
+built.
 
 The option may be supplied more than once:
 
     cmb --import . 
-        --exclude local 
+        --exclude examples
         --exclude Foo-Bar-1.2.3
 
 Each exclusion is interpreted relative to the import root and excludes
@@ -854,13 +857,13 @@ that directory and everything beneath it.
 
 For example:
 
-    --exclude local
+    --exclude examples
 
 excludes:
 
-    local/
-    local/lib/
-    local/bin/
+    examples/
+    examples/lib/
+    examples/bin/
 
 but does not exclude an unrelated directory with the same name outside
 the import root.
@@ -944,17 +947,41 @@ For example, this is not allowed:
 
 when `converted/` would be created beneath the import root.
 
-The bootstrapper also refuses to use the import root itself as the
-installation directory.
-
-These checks prevent the generated project from becoming part of the
+This check prevents the generated project from becoming part of the
 source tree while that source tree is being scanned and imported.
 
 `--force` does not override this safety check.
 
+You can use the import root itself as the installation directory. See
+["Converting a Directory"](#converting-a-directory).
+
 The check applies only when installing the generated project into a
 directory. `--project-tarball` does not create an installation
 directory and therefore does not require this restriction.
+
+## Converting a Directory
+
+To turn a directory that has your modules into a project, import it into
+itself:
+
+    cd My-App
+    cmb --import . --installdir .
+
+Use `--dry-run` first to see what would happen to each file.
+
+Once the new project has been built, each module and Perl script that was
+imported is replaced by its `.in` file:
+
+    lib/My/App.pm is now lib/My/App.pm.in
+
+Edit the `.in` files from then on. `make` creates the others from them.
+Modules that were not in `lib/`, and Perl scripts that were not in `bin/`,
+are moved there. Use `--exclude` for directories where they should stay,
+such as `examples/`.
+
+All other files stay where they are. If the build fails, nothing is changed.
+As always, a file that is already there is not replaced unless you use
+`--force`.
 
 ## Import Build Policy
 

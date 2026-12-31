@@ -313,6 +313,93 @@ subtest 'import README.md' => sub {
 };
 
 ########################################################################
+subtest 'convert a directory' => sub {
+########################################################################
+  my $root = "$dir/convert/My-App";
+
+  my %mine = (
+    'Makefile.builder'             => "# mine\n",
+    'lambda.yml'                   => "# mine\n",
+    'lib/My/App.pm'                => "package My::App;\n1;\n",
+    'lib/My/App/Event.pm'          => "package My::App::Event;\n1;\n",
+    'src/My/Other.pm'              => "package My::Other;\n1;\n",
+    'Odd.pm'                       => "package Not::Odd;\n1;\n",
+    'bin/run.pl'                   => "print 1;\n",
+    'bin/run.sh'                   => "echo 1\n",
+    'deploy.sh'                    => "echo 2\n",
+    'share/words.dat'              => "words\n",
+    't/data.dat'                   => "data\n",
+    't/lib/Help.pm'                => "package Help;\n1;\n",
+    't/one.t'                      => "1;\n",
+    'local/lib/perl5/Try/Tiny.pm'  => "package Try::Tiny;\n1;\n",
+    'blib/lib/My/App.pm'           => "package My::App;\n1;\n",
+    'README.md'                    => "# mine\n",
+  );
+
+  my %new = (
+    'lib/My/App.pm'       => 'lib/My/App.pm.in',
+    'lib/My/App/Event.pm' => 'lib/My/App/Event.pm.in',
+    'src/My/Other.pm'     => 'lib/My/Other.pm.in',
+    'bin/run.pl'          => 'bin/run.pl.in',
+    'bin/run.sh'          => 'bin/run.sh.in',
+  );
+
+  foreach my $file ( keys %mine ) {
+    write_file( "$root/$file", $mine{$file} );
+  }
+
+  my $before = contents($root);
+
+  isnt( cmb($root), 0, 'we stop without --import' );
+  ok( ( grep {/use\s--import/xsm} @log ), 'and say what to do' );
+
+  {
+    local $ENV{MAKE_FAILS} = 1;
+    isnt( cmb( $root, import => [$root] ), 0, 'the build fails' );
+  }
+
+  is_deeply( contents($root), $before, 'nothing is changed' );
+
+  is( cmb( $root, import => [$root] ), 0, 'converted' ) or diag join "\n", @log;
+  is_deeply( listed(), [], 'nothing is replaced' );
+
+  foreach my $file ( sort keys %mine ) {
+    if ( my $source = $new{$file} ) {
+      is( read_file("$root/$source"), $mine{$file}, "$file is now $source" );
+      ok( !-e "$root/$file", "there is no $file" );
+      ok( ( grep { $_ eq "info: $file is now $source" } @log ), 'and we say so' );
+    }
+    else {
+      is( read_file("$root/$file"), $mine{$file}, "$file is still there" );
+    }
+  }
+
+  is( read_file("$root/README.md.in"),        "# mine\n",     'README.md.in' );
+  is( read_file("$root/import-errors/Odd.pm"), $mine{'Odd.pm'}, 'a module that is not where it should be' );
+  is_deeply( [ glob "$root/bin/*" ], [ map {"$root/bin/$_.in"} qw(run.pl run.sh) ], 'nothing else is in bin' );
+  ok( !-e "$root/lib/Try", 'and nothing else is in lib' );
+
+  # one directory of it
+  $root = "$dir/convert-lib/My-App";
+  write_file( "$root/lib/My/App.pm", $mine{'lib/My/App.pm'} );
+
+  is( cmb( $root, import => ["$root/lib"] ), 0, 'only lib' ) or diag join "\n", @log;
+  ok( -e "$root/lib/My/App.pm.in" && !-e "$root/lib/My/App.pm", 'converted' );
+
+  # the source of an import is not ours to change
+  my $source = "$dir/convert-other/source";
+  $root = "$dir/convert-other/My-App";
+  write_file( "$source/lib/My/App.pm", $mine{'lib/My/App.pm'} );
+
+  is( cmb( $root, import => [$source] ), 0, 'another directory' ) or diag join "\n", @log;
+  ok( -e "$source/lib/My/App.pm", 'is not changed' );
+
+  isnt( cmb( "$source/new", import => [$source], force => 1 ), 0, 'a new project inside it is refused' );
+
+  done_testing;
+};
+
+########################################################################
 subtest 'import' => sub {
 ########################################################################
   my $root   = "$dir/import/My-App";
