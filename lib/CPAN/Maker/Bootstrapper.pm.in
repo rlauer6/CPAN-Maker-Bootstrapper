@@ -1520,7 +1520,9 @@ Bumps the patch, minor, or major version number in C<VERSION>.
 =item C<make clean>
 
 Removes build artifacts registered for cleaning. Does not affect
-F<buildspec.yml>, F<VERSION>, or any C<*.in> source files.
+F<buildspec.yml>, F<VERSION>, or any C<*.in> source files. A writable
+F<.pm> file that has no F<.pm.in> file is not removed, because it may be
+yours.
 
 If your project needs a project-specific clean recipe, use the
 C<clean-local> target with a double-colon.
@@ -2526,6 +2528,11 @@ prerequisites require regeneration, so any edit you make directly to a
 generated F<.pm> would be silently lost on the next C<make>.  The
 C<chmod -w> is there to stop you from making that mistake. Edit the
 F<.pm.in> source, not the generated F<.pm>.
+
+The build stops if there is a F<.pm> file in F<lib/> that has no F<.pm.in>
+file, because it would be added to the distribution. If you wrote it, rename
+it to F<.pm.in>. If you removed the F<.pm.in> file, remove the F<.pm> file
+too, or run C<make clean>.
 
 =head2 How the Makefile Works
 

@@ -1,4 +1,19 @@
 Tue Dec 22 08:05:11 2026  Rob Lauer  <rclauer@gmail.com>
+
+	[2.6.8-4]:
+	* .includes/perl.mk
+	(%.pm): read-only
+	(check-sources): new
+	* Makefile
+	(clean): keep .pm files that we did not create
+	* cmb_md5sums.txt: generated
+
+	[code]:
+	* lib/CPAN/Maker/Bootstrapper.pm.in: pod
+
+	[tests]:
+	* t/module-sources.t: new
+
 	[2.6.8-3]:
 
 	[code]:

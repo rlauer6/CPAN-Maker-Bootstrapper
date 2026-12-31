@@ -1471,7 +1471,9 @@ regenerated so the build incorporates the updated settings.
 - `make clean`
 
     Removes build artifacts registered for cleaning. Does not affect
-    `buildspec.yml`, `VERSION`, or any `*.in` source files.
+    `buildspec.yml`, `VERSION`, or any `*.in` source files. A writable
+    `.pm` file that has no `.pm.in` file is not removed, because it may be
+    yours.
 
     If your project needs a project-specific clean recipe, use the
     `clean-local` target with a double-colon.
@@ -2425,6 +2427,11 @@ prerequisites require regeneration, so any edit you make directly to a
 generated `.pm` would be silently lost on the next `make`.  The
 `chmod -w` is there to stop you from making that mistake. Edit the
 `.pm.in` source, not the generated `.pm`.
+
+The build stops if there is a `.pm` file in `lib/` that has no `.pm.in`
+file, because it would be added to the distribution. If you wrote it, rename
+it to `.pm.in`. If you removed the `.pm.in` file, remove the `.pm` file
+too, or run `make clean`.
 
 ## How the Makefile Works
 
