@@ -185,7 +185,7 @@ $(addsuffix .rendered,$(PERL_MODULES)) &: $(addsuffix .in,$(PERL_MODULES))
 	rm -f "$@"; \
 	$(BOOTSTRAPPER) resolve-vars $< > $@; \
 	chmod +x "$@"; \
-	chmod -w "$@"
+	chmod a-w "$@"
 
 .PHONY: check-syntax
 ifneq ($(syntax_on),)

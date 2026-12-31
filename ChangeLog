@@ -1,8 +1,17 @@
 Tue Dec 22 08:05:11 2026  Rob Lauer  <rclauer@gmail.com>
 
 	[2.6.8]:
-
 	* VERSION: bump
+	* .includes/builder.mk
+	(workflow)
+	- $(NO_ECHO)
+	- fix builder creation step
+	* .includes/perl.mk
+	- chmod a-w
+	* .includes/update.mk
+	(post_update): likewise
+	* README.md: generated
+	* cmb_md5sums.txt: generated
 
 Tue Dec 22 07:59:27 2026  Rob Lauer  <rclauer@gmail.com>
 
