@@ -1,1 +1,1 @@
-release-notes/release-notes-2.6.6.md
+release-notes/release-notes-2.6.8.md

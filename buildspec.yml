@@ -21,6 +21,7 @@ extra-files:
     - README.md
     - Makefile.txt 
     - builder
+    - build-requires
     - builder.env
     - cpan-maker-bootstrapper.yml
     - cmb_md5sums.txt

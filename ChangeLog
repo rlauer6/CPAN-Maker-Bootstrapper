@@ -1,4 +1,10 @@
-Tue Dec 22 08:05:11 2026  Rob Lauer  <rclauer@gmail.com>
+Thu Dec 31 10:08:38 2026  Rob Lauer  <rclauer@gmail.com>
+
+	[2.6.8-6]:
+	* buildspec.yml: +build-requires
+	* .includes/builder.mk: rm builder before updating
+	* release-notes/release-notes-2.6.8.md: new
+	* release-notes.md: updated
 
 	[2.6.8-5]:
 	* cpan-maker-bootstrapper.yml
@@ -87,7 +93,7 @@ Tue Dec 22 08:05:11 2026  Rob Lauer  <rclauer@gmail.com>
 	* .includes/perl.mk
 	- chmod a-w
 	* .includes/update.mk
-	(post_update): likewise
+	(post-update): likewise
 	* README.md: generated
 	* cmb_md5sums.txt: generated
 
