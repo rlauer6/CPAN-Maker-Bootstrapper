@@ -1,5 +1,19 @@
 Tue Dec 22 08:05:11 2026  Rob Lauer  <rclauer@gmail.com>
 
+	[2.6.8-2]:
+
+	[code]:
+	* lib/CPAN/Maker/Bootstrapper.pm.in: document README.md.in
+	* lib/CPAN/Maker/Bootstrapper/Role/Installer.pm.in
+	(_readme_source, _keep_readme): new
+	(_import_project): keep README.md
+	(_import_file_listing): import README.md as README.md.in
+	(_find_replaced_files): skip a file that is now the source
+	(_prepare_install_dir): replace read-only files
+
+	[tests]:
+	* t/install-safety.t: README.md
+
 	[2.6.8-1]:
 
 	[code]:

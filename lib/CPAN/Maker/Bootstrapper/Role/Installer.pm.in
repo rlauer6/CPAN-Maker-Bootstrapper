@@ -162,7 +162,13 @@ sub _import_project {
     $self->_create_resources_file( $module_name, $tmpdir );
   }
 
-  eval { $self->_import_files; };
+  eval {
+    $self->_import_files;
+
+    if ($installdir) {
+      $self->_keep_readme( $tmpdir, $installdir );
+    }
+  };
 
   if ($EVAL_ERROR) {
     $self->get_logger->error( sprintf "error importing files: %s\n", $EVAL_ERROR );
@@ -564,6 +570,44 @@ sub _existing_source {
 }
 
 ########################################################################
+# We create README.md. If you wrote one, make it our source for it. In a
+# project of ours that has no README.md.in we created it from the POD.
+########################################################################
+sub _readme_source {
+########################################################################
+  my ($dir) = @_;
+
+  return "$dir/README.md.in"
+    if -e "$dir/README.md.in";
+
+  return
+    if !-e "$dir/README.md" || -d "$dir/.includes";
+
+  return "$dir/README.md";
+}
+
+########################################################################
+sub _keep_readme {
+########################################################################
+  my ( $self, $newdir, $installdir ) = @_;
+
+  my $readme = _readme_source($installdir);
+
+  # one that was imported comes first
+  return
+    if !$readme || -e "$newdir/README.md.in";
+
+  copy( $readme, "$newdir/README.md.in" )
+    or croak "ERROR: could not copy $readme: $OS_ERROR\n";
+
+  if ( $readme =~ /[.]md\z/xsm ) {
+    $self->get_logger->info('your README.md becomes README.md.in, and README.md is created from it');
+  }
+
+  return;
+}
+
+########################################################################
 # Files of the installation directory that are not the same in the new
 # project. We add lines to .gitignore, and the logs are ours.
 ########################################################################
@@ -573,18 +617,22 @@ sub _find_replaced_files {
 
   my %ignore = map { $_ => 1 } @INTERMEDIATE_FILES, qw(.gitignore make.err make.log);
 
-  my @replaced;
+  my %replaced;
 
   foreach my $file ( grep { !$ignore{$_} } _list_files($newdir) ) {
     my ($existing) = _existing_source( $installdir, $file );
 
     next
-      if !$existing || ( $existing eq $file && compare( "$newdir/$file", "$installdir/$file" ) == 0 );
+      if !$existing;
 
-    push @replaced, $existing;
+    # it's the same, or it's now the source of that file
+    next
+      if any { -e "$newdir/$_" && compare( "$newdir/$_", "$installdir/$existing" ) == 0 } $existing, "$existing.in";
+
+    $replaced{$existing} = 1;
   }
 
-  return @replaced;
+  return sort keys %replaced;
 }
 
 ########################################################################
@@ -617,15 +665,21 @@ sub _prepare_install_dir {
       or croak sprintf "ERROR: could not replace %s/%s: %s\n", $installdir, $file, $OS_ERROR;
   }
 
-  # these may be read-only
+  $self->_merge_gitignore( $newdir, $installdir );
+
+  # any of these may be read-only
   foreach my $file ( _list_files($newdir) ) {
     next
-      if !-e "$installdir/$file" || compare( "$newdir/$file", "$installdir/$file" ) != 0;
+      if !-e "$installdir/$file";
 
-    unlink "$newdir/$file";
+    if ( compare( "$newdir/$file", "$installdir/$file" ) == 0 ) {
+      unlink "$newdir/$file";
+    }
+    else {
+      unlink "$installdir/$file"
+        or croak sprintf "ERROR: could not replace %s/%s: %s\n", $installdir, $file, $OS_ERROR;
+    }
   }
-
-  $self->_merge_gitignore( $newdir, $installdir );
 
   return;
 }
@@ -1046,6 +1100,23 @@ sub _import_file_listing {
             source      => $name,
             destination => $relative,
             };
+
+          return;
+        }
+
+        if ( $relative eq 'README.md' || $relative eq 'README.md.in' ) {
+          my $readme = _readme_source($abs_path);
+
+          if ( $readme && basename($readme) eq $relative ) {
+            push @files,
+              {
+              class       => 'project',
+              source      => $name,
+              import_root => $path,
+              relative    => $relative,
+              destination => 'README.md.in',
+              };
+          }
 
           return;
         }

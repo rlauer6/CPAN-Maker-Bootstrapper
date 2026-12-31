@@ -1619,7 +1619,11 @@ edit the `buildspec.yml` file.
 
 If you want to generate `README.md` from a custom source, create a
 `README.md.in` file. That file will be filtered through
-`md-utils.pl` (from [Markdown::Render](https://metacpan.org/pod/Markdown%3A%3ARender)) to produce a `.md` file.
+`markdown-render` (from [Markdown::Render](https://metacpan.org/pod/Markdown%3A%3ARender)) to produce a `.md` file.
+
+If you create a project in a directory that already has a `README.md`, or
+import a project that has one, it becomes `README.md.in`. Edit that file
+from then on, because `README.md` is created from it.
 
 # COMMANDS
 
@@ -1902,6 +1906,7 @@ If you want to generate `README.md` from a custom source, create a
     has been built. If the build fails, nothing is changed.
 
     Lines are added to an existing `.gitignore`, with or without this option.
+    Your `README.md` is kept too. See ["README.md"](#readmemd).
 
     To refresh the build system of a project, use `make update` instead.
 

@@ -1671,7 +1671,11 @@ B<After>
 
 If you want to generate F<README.md> from a custom source, create a
 F<README.md.in> file. That file will be filtered through
-F<md-utils.pl> (from L<Markdown::Render>) to produce a C<.md> file.
+F<markdown-render> (from L<Markdown::Render>) to produce a C<.md> file.
+
+If you create a project in a directory that already has a F<README.md>, or
+import a project that has one, it becomes F<README.md.in>. Edit that file
+from then on, because F<README.md> is created from it.
 
 =head1 COMMANDS
 
@@ -1965,6 +1969,7 @@ With this option, it shows the files and replaces them once the new project
 has been built. If the build fails, nothing is changed.
 
 Lines are added to an existing F<.gitignore>, with or without this option.
+Your F<README.md> is kept too. See L</README.md>.
 
 To refresh the build system of a project, use C<make update> instead.
 

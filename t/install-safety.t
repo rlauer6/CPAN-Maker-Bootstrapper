@@ -160,6 +160,7 @@ done
 
 mkdir -p lib/My
 test -e lib/My/App.pm.in || cp "$stub" lib/My/App.pm.in
+cp README.md.in README.md 2>/dev/null || echo "# from the POD" > README.md
 echo "name: My::App" > buildspec.yml
 echo "tarball" > My-App-1.0.0.tar.gz
 END_OF_MAKE
@@ -245,6 +246,68 @@ subtest '.gitignore' => sub {
 
   is( cmb($root), 0, 'does not stop us' ) or diag @log;
   is( read_file("$root/.gitignore"), "# mine\n*.log\nsecret\n**/*.pm\n", 'lines are added' );
+
+  done_testing;
+};
+
+########################################################################
+subtest 'README.md' => sub {
+########################################################################
+  my $root = "$dir/readme/My-App";
+
+  write_file( "$root/README.md", "# mine\n", 0444 );
+
+  is( cmb($root), 0, 'does not stop us' ) or diag join "\n", @log;
+  is_deeply( listed(), [], 'nothing is replaced' );
+  is( read_file("$root/README.md.in"), "# mine\n", 'mine is the source' );
+  is( read_file("$root/README.md"),    "# mine\n", 'of README.md' );
+  ok( ( grep {/README[.]md\sbecomes/xsm} @log ), 'and we say so' );
+
+  # my README.md.in is used, and README.md is not made from the POD
+  $root = "$dir/readme-in/My-App";
+
+  write_file( "$root/README.md.in", "# mine\n" );
+
+  is( cmb($root), 0, 'README.md.in' ) or diag join "\n", @log;
+  is( read_file("$root/README.md"), "# mine\n", 'is used' );
+
+  # a README.md that we created is not a source
+  $root = "$dir/readme-pod/My-App";
+
+  is( cmb($root), 0, 'a project without a README.md' );
+  is( cmb( $root, force => 1 ), 0, 'created again' ) or diag join "\n", @log;
+  is( read_file("$root/README.md"), "# from the POD\n", 'has one from the POD' );
+  ok( !-e "$root/README.md.in", 'and no README.md.in' );
+
+  done_testing;
+};
+
+########################################################################
+subtest 'import README.md' => sub {
+########################################################################
+  my $source = "$dir/import-readme/source";
+
+  write_file( "$source/lib/My/App.pm",     "package My::App;\n1;\n" );
+  write_file( "$source/README.md",         "# theirs\n" );
+  write_file( "$source/examples/README.md", "# not this one\n" );
+
+  my $root = "$dir/import-readme/My-App";
+  is( cmb( $root, import => [$source] ), 0, 'imported' ) or diag join "\n", @log;
+  is( read_file("$root/README.md.in"), "# theirs\n", 'as README.md.in' );
+
+  $root = "$dir/import-readme/both/My-App";
+  write_file( "$root/README.md", "# mine\n" );
+
+  isnt( cmb( $root, import => [$source] ), 0, 'we stop if there are two' );
+  is_deeply( listed(), ['README.md'], 'and say why' ) or diag join "\n", @log;
+  is( read_file("$root/README.md"), "# mine\n", 'nothing is changed' );
+
+  # it has both, so README.md was created
+  write_file( "$source/README.md.in", "# their source\n" );
+  $root = "$dir/import-readme/in/My-App";
+
+  is( cmb( $root, import => [$source] ), 0, 'imported' ) or diag join "\n", @log;
+  is( read_file("$root/README.md.in"), "# their source\n", 'their README.md.in' );
 
   done_testing;
 };
